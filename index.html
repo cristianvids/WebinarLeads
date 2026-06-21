@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webinar Leads</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f1117; color: #e1e4e8; min-height: 100vh; }
+
+  header { background: #161b22; border-bottom: 1px solid #30363d; padding: 16px 24px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 18px; font-weight: 600; color: #f0f6fc; }
+  .badge { background: #21262d; border: 1px solid #30363d; border-radius: 12px; padding: 2px 10px; font-size: 12px; color: #8b949e; }
+
+  .toolbar { padding: 16px 24px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: #0f1117; border-bottom: 1px solid #21262d; }
+  .search-wrap { position: relative; flex: 1; min-width: 220px; }
+  .search-wrap input { width: 100%; background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 8px 12px 8px 36px; color: #e1e4e8; font-size: 14px; outline: none; }
+  .search-wrap input:focus { border-color: #58a6ff; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #8b949e; pointer-events: none; }
+
+  .filter-group { display: flex; gap: 6px; }
+  .filter-btn { background: #21262d; border: 1px solid #30363d; border-radius: 6px; padding: 7px 14px; font-size: 13px; color: #c9d1d9; cursor: pointer; transition: all .15s; }
+  .filter-btn:hover { border-color: #58a6ff; color: #58a6ff; }
+  .filter-btn.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+
+  .stats { padding: 12px 24px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .stat { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #8b949e; }
+  .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .stat-count { font-weight: 600; color: #e1e4e8; }
+
+  .table-wrap { overflow-x: auto; padding: 0 24px 24px; }
+  table { width: 100%; border-collapse: collapse; min-width: 700px; }
+  thead th { text-align: left; padding: 10px 12px; font-size: 12px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid #21262d; position: sticky; top: 0; background: #0f1117; }
+  tbody tr { border-bottom: 1px solid #161b22; transition: background .1s; }
+  tbody tr:hover { background: #161b22; }
+  td { padding: 11px 12px; font-size: 14px; vertical-align: middle; }
+  td.name { font-weight: 500; color: #f0f6fc; }
+  td.email { color: #8b949e; font-size: 13px; }
+  td.phone { color: #8b949e; font-size: 13px; }
+  td.date { color: #8b949e; font-size: 12px; white-space: nowrap; }
+
+  .status-select { background: transparent; border: 1px solid transparent; border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 500; cursor: pointer; outline: none; appearance: none; -webkit-appearance: none; text-align: center; }
+  .status-select:focus { border-color: #58a6ff; }
+  .status-select.none    { background: #21262d; color: #8b949e; border-color: #30363d; }
+  .status-select.contacted { background: #0d419d22; color: #58a6ff; border-color: #1f6feb55; }
+  .status-select.booked  { background: #1a7f3722; color: #3fb950; border-color: #2ea04355; }
+  .status-select.unqualified { background: #6e401522; color: #f0883e; border-color: #d2930755; }
+
+  .notes-input { background: transparent; border: none; border-bottom: 1px solid transparent; color: #c9d1d9; font-size: 13px; width: 100%; min-width: 120px; outline: none; padding: 2px 0; }
+  .notes-input:focus { border-bottom-color: #58a6ff; }
+  .notes-input::placeholder { color: #484f58; }
+
+  .empty { text-align: center; padding: 60px 24px; color: #484f58; font-size: 15px; }
+  .empty svg { display: block; margin: 0 auto 12px; opacity: .3; }
+
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #238636; color: #fff; border-radius: 6px; padding: 10px 16px; font-size: 13px; opacity: 0; transform: translateY(8px); transition: all .2s; pointer-events: none; z-index: 999; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 600px) {
+    .toolbar { padding: 12px 16px; }
+    .table-wrap { padding: 0 16px 16px; }
+    .stats { padding: 10px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+  <h1>Webinar Leads</h1>
+  <span class="badge" id="total-badge">0 leads</span>
+</header>
+
+<div class="toolbar">
+  <div class="search-wrap">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="search" placeholder="Search by name, email, or phone…" oninput="render()">
+  </div>
+  <div class="filter-group">
+    <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" onclick="setFilter('none', this)">New</button>
+    <button class="filter-btn" onclick="setFilter('contacted', this)">Contacted</button>
+    <button class="filter-btn" onclick="setFilter('booked', this)">Booked</button>
+    <button class="filter-btn" onclick="setFilter('unqualified', this)">Unqualified</button>
+  </div>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:24px">#</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="empty" id="empty" style="display:none">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    No leads match your search.
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const RAW_LEADS = [
+  ["2026-06-10","Tim Valentino Schmidt","tim.valentino@outlook.de","+49 170 7632345"],
+  ["2026-06-10","Divashan Pillay","divashanp09@gmail.com","+27 71 536 3346"],
+  ["2026-06-10","Omar Patel","omarpatel32900@gmail.com","+1 (91"],
+  ["2026-06-10","Víctor Díaz","victoralmen33@gmail.com","+34 614 162 483"],
+  ["2026-06-10","Finn Slater","finnbslater@icloud.com","+41 78 734 44 46"],
+  ["2026-06-11","Ghazal ismail","ghazal.is2003@outlook.com","+961 81 750 726"],
+  ["2026-06-11","Yash T","supremecubing4790@gmail.com","+1 (470) 485-5828"],
+  ["2026-06-11","Esther Ongaya","indakuliesther@gmail.com","+254 113 896 681"],
+  ["2026-06-11","Caleb","calebmatheny9@gmail.com","+1 (520) 528-2310"],
+  ["2026-06-11","Clayton Manwaring","cmanwaring92@gmail.com","+1 (435) 635-3355"],
+  ["2026-06-12","ABDELAZIZ HAMIOUI","ahamioui44@gmail.com","+212 70 5921 057"],
+  ["2026-06-12","Lukas Herzig","renialxuli@gmail.com","+34 671 813 325"],
+  ["2026-06-12","lucas graham","lucasgraham1232@gmail.com","+44 0743 219 7695"],
+  ["2026-06-12","zahir mills","zaychoice0@yahoo.com","+1 (904) 897-7930"],
+  ["2026-06-12","Adrian Ludwicki","adrianhigh32@gmail.com","+48 733 422 008"],
+  ["2026-06-12","Loric Leclercq","loric.leclercq@icloud.com","+353 87 405 9022"],
+  ["2026-06-12","Keila Appleton","keila.apple@icloud.com","+34 656 530 762"],
+  ["2026-06-12","Sima Nasseredine","sima.nasseredin2012@icloud.com","+961 76 807 740"],
+  ["2026-06-12","Kyler Goh","K3135080@gmail.com","+1 (659) 017-8445"],
+  ["2026-06-12","Michał Antkowiak","michalantkowiak123@gmail.com","+48 601 367 181"],
+  ["2026-06-12","Milo Delcourt","milodelcourt@icloud.com","+1 (720) 742-4125"],
+  ["2026-06-12","viktorie kolmanova","vitulakolmanka@icloud.com","+420 792 772 182"],
+  ["2026-06-12","Fionn Gavin","fionngavin10@gmail.com","+353 08 907 6528"],
+  ["2026-06-12","Jason Gonzaldz","jasongonzalez996@gmail.com","+1 (786) 879-5229"],
+  ["2026-06-12","Sergio Carvalho","carvalhodashine@gmail.com","+34 647 500 997"],
+  ["2026-06-12","Chris Leatherbee","chris1.618033988@gmail.com","+56 9 6833 5175"],
+  ["2026-06-12","Sawtar Ehklar","sawtarehklar@gmail.com","+1 (402) 979-5472"],
+  ["2026-06-12","Paul Hozhauer","paul.holzhauer@icloud.com","+49 151 72864570"],
+  ["2026-06-12","Nia Kandarasheva","figarousofia1@gmail.com","+39 352 052 9823"],
+  ["2026-06-12","Colin Sudół","sud.colin2005@gmail.com","+48 535 350 036"],
+  ["2026-06-12","Gabriela Bauer","roatangabby@gmail.com","+504 31997709"],
+  ["2026-06-12","Lachy Saxena","lakshyas1508@gmail.com","+91 89287 54402"],
+  ["2026-06-12","João Manuel Freitas Costa","marianafcosta2@hotmail.com","+351 932 328 962"],
+  ["2026-06-12","Eli","er0se4k@gmail.comc","+1 (801) 970-1333"],
+  ["2026-06-12","Ahmad Harith","mytopgwork@gmail.com","+60 11-280 6890"],
+  ["2026-06-13","abhiram Gudapti","abhigudapati389@gmail.com","+91 94931 27733"],
+  ["2026-06-13","Ahnaf Akif Avro","ahnafakif2008@gmail.com","+880 1786 520899"],
+  ["2026-06-13","khaledhimrane0@gmail.com","khaledhimrane0@gmail.com","+213 554 50 36 15"],
+  ["2026-06-13","LKK","korjiehmalek@gmail.com","+961 78 887 968"],
+  ["2026-06-13","Adeeb","mohammedadeeb745@gmail.com","+1 (789) 985-9216"],
+  ["2026-06-13","Adam Ayash","adam.h.aiiash@gmail.com","+41 76 592 46 34"],
+  ["2026-06-13","Alessandro Montesanto","alessandro.montesanto1010@gmail.com","+39 351 787 0461"],
+  ["2026-06-13","Dylan Lee","Leed12064906@gmail.com","+1 (469) 756-4946"],
+  ["2026-06-13","Praganesh Dange","pragneshdangedisc@gmail.com","+91 90671 45446"],
+  ["2026-06-13","Nakul menon","menonnakul2004@gmail.com","+91 81977 67031"],
+  ["2026-06-13","Maciej Napiórkowski","maciejn688@gmail.com","+48 573 987 666"],
+  ["2026-06-13","Artas Budginas","artukas@icloud.com","+370 698 44770"],
+  ["2026-06-13","Isabel Almond","isabelalmond14@gmail.com","+44 0755 193 7367"],
+  ["2026-06-13","Jake Noeldechen","noeldechenjake@gmail.com","+506 84798535"],
+  ["2026-06-13","Will Staples","willjstaples@icloud.com","+44 7432 096 010"],
+  ["2026-06-13","Jake Butler","butlerjake164@gmail.com","+44 7949 791 497"],
+  ["2026-06-13","Anush Narayan","ytho.08.iob@gmail.com","+64 021 064 4611"],
+  ["2026-06-13","Benny Gilbert","gilbertbenny450@gmail.com","+1 (787) 431-4943"],
+  ["2026-06-13","Chase Mostat","chasemostat@hotmail.com","+1 (213) 313-5346"],
+  ["2026-06-13","Duncan Kerr","duncankerr1809@outlook.com","+44 7572 272 976"],
+  ["2026-06-14","Aleeza Tariq","aleezatariq2009@gmail.com","+1 (913) 218-9208"],
+  ["2026-06-14","Rachel","mimiisher123@gmail.com","+213 561 15 44 35"],
+  ["2026-06-14","Michael Danso","dansomichael@gmail.com","+44 7304 496 469"],
+  ["2026-06-14","Ahmed Marjoub","ahrira091516@gmail.com","+1 (040) 202-5897"],
+  ["2026-06-14","Alex Brittain","alexbrittain2010@gmail.com","+44 7378 812 006"],
+  ["2026-06-14","Kanta Ngamna","illegalact101@gmail.com","+66 94 972 9450"],
+  ["2026-06-14","Ludvig","ludvig.sparby1@gmail.com","+34 711 205 745"],
+  ["2026-06-14","John Hucke","johnhucke@tentencrtv.co","+1 (631) 603-8617"],
+  ["2026-06-14","Lokeshwaran","loki9122008@gmail.com","+91 63850 33205"],
+  ["2026-06-14","Benjamin Salib","ben.litukas@gmail.com","+45 52 71 27 19"],
+  ["2026-06-15","vitor zuffo","vitor.zuffo@hotmail.com","+1 (970) 227-6044"],
+  ["2026-06-15","Rodrigo Guimarães","rodrigo2005guimaraes@gmail.com","+351 935 259 320"],
+  ["2026-06-15","Joseph Maravala","joseph2402@icloud.com","+44 7400 235 007"],
+  ["2026-06-15","Charlie McCormack","charlie@webinar-wizards.com","+44 7935 113 324"],
+  ["2026-06-15","Leo Gray","leojamesgray09@gmail.com","+61 416 914 460"],
+  ["2026-06-15","Toby Morris","tmoz12@icloud.com","+44 7925 560 378"],
+  ["2026-06-15","Sancho Torr","sancho.torr@gmail.com","+27 08 445 1428"],
+  ["2026-06-15","Arden Williams green","ardenwilliamsgreen@gmail.com","+63 927 706 7196"],
+  ["2026-06-15","Pablo Martinez","pamartinezf24@gmail.com","+57 316 490 1033"],
+  ["2026-06-15","Christian Keogh","keoghchristian1@gmail.com","+353 85 102 4406"],
+  ["2026-06-15","Shadidul Islam","sohiduli253@gmail.com","+1 (994) 884-4884"],
+  ["2026-06-15","Mantas Žiogelis","ziogelis331@gmail.com","+370 658 39933"],
+  ["2026-06-15","Kenny Gu","liamriddle28@gmail.com","+61 401 907 178"],
+  ["2026-06-15","Matas Kailas Jotautis","mataskailas@gmail.com","+370 659 28638"],
+  ["2026-06-15","Salha naqvi","salha.naqvi@icloud.com","+92 300 822 1043"],
+  ["2026-06-15","Kameron Riggs","h2okam@hotmail.com","+1 (440) 752-1554"],
+  ["2026-06-15","Omar jamal Jomma","omarjomma03@gmail.com","+218 92 785 2495"],
+  ["2026-06-15","Jack","jackluxmoore@icloud.com","+44 0779 954 1384"],
+  ["2026-06-15","Shaurya chhabra","shaurya@synax.co.in","+91 63544 48566"],
+  ["2026-06-15","Fabio Ruggiero","ultimate.dev201@gmail.com","+39 351 840 0404"],
+  ["2026-06-15","Joel GG","joelgranhaggamfeldt@gmail.com","+46 76 047 56 89"],
+  ["2026-06-15","Nathan Wiltshire","iamnathanwiltshire25@gmail.com","+44 0773 606 9066"],
+  ["2026-06-16","goutham gnanashekar","gouth3030@gmail.com","+65 8043 0374"],
+  ["2026-06-16","Cactus","cactusamigo07@gmail.com","+213 560 39 94 23"],
+  ["2026-06-16","Rihito Shiraishi","diamond.axe.pick.licht@gmail.com","+33 7 59 57 53 45"],
+  ["2026-06-16","Toby Freestone","tobyfreestone2@gmail.com","+1 (759) 692-0457"],
+  ["2026-06-16","Lucca Soares","Lucca8soares@gmail.com","+1 (404) 449-3415"],
+  ["2026-06-16","Laura G Carpinetti","lauragcarpinetti@icloud.com","+33 6 51 72 31 53"],
+  ["2026-06-16","Obbe","obbedehek@gmail.com","+31 6 2821 8582"],
+  ["2026-06-16","Kamila Klim","kamila.klim200420@gmail.com","+7 707 766 93 20"],
+  ["2026-06-16","Mohammad Yaseen","mohammaddyaseen20@gmail.com","+971 52 251 7905"],
+  ["2026-06-16","Ayla Vega","aylavega20@gmail.com","+32 498 20 97 35"],
+  ["2026-06-17","John","bperso009@gmail.com","+33 6 95 50 57 81"],
+  ["2026-06-17","Christo brits","christobrits2008@gmail.com","+27 82 676 574"],
+  ["2026-06-17","James Foley","jfmedia15@gmail.com","+44 7458 368 437"],
+  ["2026-06-17","Lukan U","lukan.udunuwara@icloud.com","+44 7305 456 777"],
+  ["2026-06-17","Paul Henry Jr","pjhenry711@gmail.com","+1 (331) 272-7331"],
+  ["2026-06-17","Louis Lehmann","louis.joao@gmail.com","+49 151 29721283"],
+  ["2026-06-17","Julia","juliaheng2009@gmail.com","+65 8939 9377"],
+  ["2026-06-17","Marta Kondratjuk","martakondratjuk29@gmail.com","+1 (270) 070-79"],
+  ["2026-06-17","Kaleab Harmanis","kaleabharmanis1@gmail.com","+46 73 872 14 90"],
+  ["2026-06-17","Vaiga P","vaigapalayadan@gmail.com","+1 (437) 255-7010"],
+  ["2026-06-18","Sakina Sadak","sakinasadak@icloud.com","+44 7927 560 298"],
+  ["2026-06-18","skye g","skyegemal@gmail.com","+44 7480 989 829"],
+  ["2026-06-18","Ricky Velchuri","rickyvelchuri@gmail.con","+1 (425) 863-419"],
+  ["2026-06-18","Clinton Iwuchukwu","clintoniwuchukwu24@gmail.com","+1 (085) 224-8488"],
+  ["2026-06-18","Miquel Cufi","cufimiquel5@gmail.com","+34 686 781 652"],
+  ["2026-06-18","Leul eyob","leuleyob04@gmail.com","+251 901 752 796"],
+  ["2026-06-18","Leandro","portugal.lol.2acc@gmail.com","+351 961 872 214"],
+  ["2026-06-18","Beau Baggelaar","beaubaggelaar@icloud.com","+44 7932 896 518"],
+  ["2026-06-18","Jack van der Merwe","jack.francois.vandermerwe@gmail.com","+27 82 629 7281"],
+  ["2026-06-18","Luka Peplau-Zvonar","lukapepzvo@gmail.com","+49 173 6646525"],
+  ["2026-06-18","Joaquim Goulart","joaquim.g.goulart2009@gmail.com","+351 917 773 936"],
+  ["2026-06-18","Yousif Hayat","yousifhayat2017@gmail.com","+20 111 366 8639"],
+  ["2026-06-18","Paavan","paavan.parekh@icloud.com","+44 7726 276 136"],
+  ["2026-06-18","Nicholas Huffman","nicholasguff2009@gmail.com","+1 (336) 358-7017"],
+  ["2026-06-18","Mickey Tuckson","mitachisensei@gmail.com","+233 059 842 1884"],
+  ["2026-06-18","Jane Robertson","k25457292@gmail.com","+1 (719) 248-4432"],
+  ["2026-06-18","Chris Kaul","contact@christophkaul.com","+49 173 8806728"],
+  ["2026-06-18","Allie henson","allie.henson@hotmail.com","+1 (251) 278-7345"],
+  ["2026-06-18","Jorja Jorja Johnson","jorja_johnson@shaw.ca","+1 (587) 577-9074"],
+  ["2026-06-18","Scarlet Smith","scarletlouisa15@icloud.com","+44 7455 989 419"],
+  ["2026-06-18","McQuin Eisenhauer","mcquin3.14@icloud.com","+1 (236) 464-9660"],
+  ["2026-06-19","Aby fazan","fathyabiyu@gmail.com","+62 8580-0229-283"],
+  ["2026-06-19","Anand Gadhavi","anandcharan2006@gmail.com","+91 81603 24091"],
+  ["2026-06-19","Ibrahim Khaleel","ik486884@gmail.com","+91 82969 73474"],
+  ["2026-06-19","Nathi Manonga","nathimanonga@gmail.com","+971 56 533 4232"],
+  ["2026-06-20","AldrianVhinnzArmada","armadaaldrianvhinnz@gmail.com","+63 970 924 4951"],
+  ["2026-06-20","Cristian Lefter","cristiannvids@gmail.com","+34 640 819 522"],
+  ["2026-06-20","Caezar Riza","rizacaezar@gmail.com","+44 0773 380 2790"],
+  ["2026-06-20","pd","dpvikram.affiliates@gmail.com","+44 7827 264 215"],
+  ["2026-06-20","Ahmad Alwattar","ahmadalwattar321@gmail.com","+971 50 626 4651"],
+  ["2026-06-20","Luca","lucawxstone@gmail.com","+1 (075) 436-3651"],
+  ["2026-06-20","Leandro","portugal.2acc@gmail.com","+351 961 872 214"],
+];
+
+const STORAGE_KEY = 'webinar_leads_v1';
+
+function loadData() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) return JSON.parse(saved);
+  return RAW_LEADS.map((r, i) => ({ id: i, date: r[0], name: r[1], email: r[2], phone: r[3], status: 'none', notes: '' }));
+}
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
+}
+
+let leads = loadData();
+let activeFilter = 'all';
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function updateStatus(id, val) {
+  leads.find(l => l.id === id).status = val;
+  saveData();
+  // re-style the select
+  const sel = document.querySelector(`select[data-id="${id}"]`);
+  if (sel) applyStatusClass(sel, val);
+  renderStats();
+  showToast('Status updated');
+}
+
+function updateNotes(id, val) {
+  leads.find(l => l.id === id).notes = val;
+  saveData();
+}
+
+function applyStatusClass(sel, status) {
+  sel.className = 'status-select ' + status;
+}
+
+function renderStats() {
+  const counts = { none: 0, contacted: 0, booked: 0, unqualified: 0 };
+  leads.forEach(l => counts[l.status]++);
+  const colors = { none: '#484f58', contacted: '#58a6ff', booked: '#3fb950', unqualified: '#f0883e' };
+  const labels = { none: 'New', contacted: 'Contacted', booked: 'Booked', unqualified: 'Unqualified' };
+  document.getElementById('stats').innerHTML = Object.entries(counts).map(([k, v]) =>
+    `<div class="stat"><div class="stat-dot" style="background:${colors[k]}"></div>${labels[k]}: <span class="stat-count">${v}</span></div>`
+  ).join('');
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const filtered = leads.filter(l => {
+    const matchFilter = activeFilter === 'all' || l.status === activeFilter;
+    const matchSearch = !q || l.name.toLowerCase().includes(q) || l.email.toLowerCase().includes(q) || l.phone.toLowerCase().includes(q);
+    return matchFilter && matchSearch;
+  });
+
+  document.getElementById('total-badge').textContent = `${leads.length} leads`;
+
+  const tbody = document.getElementById('tbody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    document.getElementById('empty').style.display = '';
+    renderStats();
+    return;
+  }
+  document.getElementById('empty').style.display = 'none';
+
+  tbody.innerHTML = filtered.map((l, idx) => `
+    <tr>
+      <td style="color:#484f58;font-size:12px">${idx + 1}</td>
+      <td class="name">${esc(l.name)}</td>
+      <td class="email"><a href="mailto:${esc(l.email)}" style="color:inherit;text-decoration:none">${esc(l.email)}</a></td>
+      <td class="phone">${esc(l.phone)}</td>
+      <td class="date">${l.date}</td>
+      <td>
+        <select class="status-select ${l.status}" data-id="${l.id}" onchange="updateStatus(${l.id}, this.value)">
+          <option value="none"    ${l.status==='none'?'selected':''}>New</option>
+          <option value="contacted" ${l.status==='contacted'?'selected':''}>Contacted</option>
+          <option value="booked"  ${l.status==='booked'?'selected':''}>Booked</option>
+          <option value="unqualified" ${l.status==='unqualified'?'selected':''}>Unqualified</option>
+        </select>
+      </td>
+      <td>
+        <input class="notes-input" type="text" placeholder="Add note…" value="${esc(l.notes)}"
+          data-id="${l.id}"
+          onchange="updateNotes(${l.id}, this.value)"
+          onblur="updateNotes(${l.id}, this.value)">
+      </td>
+    </tr>
+  `).join('');
+
+  renderStats();
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+render();
+</script>
+</body>
+</html>
